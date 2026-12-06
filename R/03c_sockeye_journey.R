@@ -41,7 +41,8 @@
 # about 250 small requests and takes a few minutes.
 #
 # Run from the two-rivers RStudio project (Terminal: Rscript R/03c_sockeye_journey.R).
-# Output: data/processed/sockeye_journey.json
+# Outputs: data/processed/sockeye_journey.json (distances and summaries)
+#          data/processed/sockeye_rivers.json  (river lines for the map)
 
 library(readr)
 library(dplyr)
@@ -139,6 +140,7 @@ mouth_of <- function(river) {
 # Distance from the sea to the mouth of each river, worked out from the
 # Fraser upward and remembered as it goes
 mouth_km <- c("100" = 0)
+join_km <- c("100" = 0)   # where each river joins its parent, in km up the parent
 river_cache <- list()
 river <- function(code) {
   if (is.null(river_cache[[code]])) river_cache[[code]] <<- get_river(code)
@@ -149,7 +151,9 @@ dist_to_mouth <- function(code) {
   parent <- sub("-[0-9]{6}$", "", code)
   r <- river(code); p <- river(parent)
   if (nrow(r) == 0 || nrow(p) == 0) return(NA_real_)
-  m <- locate_on(p, mouth_of(r))$measure / 1000 + dist_to_mouth(parent)
+  j <- locate_on(p, mouth_of(r))$measure / 1000
+  m <- j + dist_to_mouth(parent)
+  join_km[code] <<- j
   mouth_km[code] <<- m
   m
 }
@@ -186,7 +190,8 @@ near_site <- function(pt, code, id) {
   loc <- locate_on(x, pt)
   i <- st_nearest_feature(pt, x)
   list(km = dist_to_mouth(x$code[i]) + loc$measure / 1000,
-       elev_m = loc$elev, snap_m = loc$snap_m, placed_on = x$code[i])
+       elev_m = loc$elev, snap_m = loc$snap_m, placed_on = x$code[i],
+       site_km = loc$measure / 1000)
 }
 
 # ---- 3. Distance and elevation for each spawning site ----
@@ -201,12 +206,13 @@ for (i in seq_len(nrow(pts))) {
   r <- river(code)
   if (nrow(r) == 0) {
     res[[i]] <- tibble(km = NA_real_, elev_m = NA_real_, snap_m = NA_real_,
-                       placed_on = NA_character_)
+                       placed_on = NA_character_, site_km = NA_real_)
     next
   }
   loc <- locate_on(r, st_geometry(pts)[i])
   out <- tibble(km = dist_to_mouth(code) + loc$measure / 1000,
-                elev_m = loc$elev, snap_m = loc$snap_m, placed_on = code)
+                elev_m = loc$elev, snap_m = loc$snap_m, placed_on = code,
+                site_km = loc$measure / 1000)
   if (loc$snap_m > 2000) {
     alt <- near_site(st_geometry(pts)[i], code, pts$streamid[i])
     if (!is.null(alt) && alt$snap_m < loc$snap_m) out <- as_tibble(alt)
@@ -214,7 +220,37 @@ for (i in seq_len(nrow(pts))) {
   res[[i]] <- out
 }
 streams <- bind_cols(streams, bind_rows(res)) |>
-  mutate(km = round(km), elev_m = round(elev_m))
+  mutate(km = round(km), elev_m = round(elev_m), site_km = round(site_km, 2))
+
+# ---- 3b. River lines for the map ----
+# For each river on a route, its main line from its mouth up to the highest
+# point any route needs (the farthest spawning site on it, or the farthest
+# tributary joining it). Coordinates in BC Albers km, with the route measure
+# (km from that river's mouth) as a third value; vertices thinned to about
+# one every 1 km, which is finer than the map can show.
+
+need_km <- c(tapply(streams$site_km, streams$placed_on, max, na.rm = TRUE))
+for (code in names(join_km)[names(join_km) != "100"]) {
+  parent <- sub("-[0-9]{6}$", "", code)
+  need_km[parent] <- max(need_km[parent], join_km[[code]], na.rm = TRUE)
+}
+
+river_line <- function(code, upto) {
+  r <- river(code)
+  pts <- do.call(rbind, lapply(seq_len(nrow(r)), function(i) {
+    xy <- st_coordinates(r[i, ])[, 1:2, drop = FALSE]
+    m <- r$DOWNSTREAM_ROUTE_MEASURE[i] + c(0, cumsum(sqrt(rowSums(diff(xy)^2))))
+    cbind(xy / 1000, m / 1000)
+  }))
+  pts <- pts[pts[, 3] <= upto + 1, , drop = FALSE]
+  keep <- c(TRUE, diff(floor(pts[, 3])) > 0)   # about one vertex per km
+  keep[nrow(pts)] <- TRUE
+  round(pts[keep, , drop = FALSE], 2)
+}
+rivers <- lapply(names(need_km), function(code) {
+  list(code = code, join_km = round(join_km[[code]], 2),
+       pts = river_line(code, need_km[[code]]))
+})
 
 # ---- 4. Spawners in the cycle years, and summaries ----
 
@@ -267,8 +303,7 @@ message("Sites placed on a nearby line in the same river system: ",
         sum(streams$placed_on != streams$wscode, na.rm = TRUE))
 message("Sites still more than 2 km from any line used:")
 print(streams |> filter(snap_m > 2000) |> select(stream, wscode, snap_m, km), n = Inf)
-message("Check points: Fraser mouth to Hope about 160 km, to Lytton about 270 km, ",
-        "to Prince George about 800 km (verify)")
+message("Check point: Fraser mouth to Lytton (Thompson confluence) about 270 km (verify)")
 print(streams |> filter(grepl("^(CHILKO RIVER|ADAMS RIVER|HORSEFLY RIVER|WEAVER CREEK|EARLY STUART)", stream) |
                           stream %in% c("CHILKO RIVER", "ADAMS RIVER", "HORSEFLY RIVER")) |>
         select(stream, km, elev_m), n = Inf)
@@ -300,10 +335,25 @@ write_json(
     streams = streams |>
       left_join(tidyr::pivot_wider(counts, names_from = year, values_from = spawners,
                                    names_prefix = "y"), by = "streamid") |>
-      select(-streamid, -snap_m, -placed_on) |>
+      select(-streamid, -snap_m) |>
       mutate(lat = round(lat, 3), lon = round(lon, 3))
   ),
   here("data", "processed", "sockeye_journey.json"),
   auto_unbox = TRUE, na = "null", digits = NA
 )
 message("Saved: data/processed/sockeye_journey.json")
+
+write_json(
+  list(
+    meta = list(
+      note = "Freshwater Atlas main lines used by the sockeye routes, BC Albers (EPSG:3005) km; third value is km from that river's mouth. join_km is where the river joins its parent.",
+      source = "BC Freshwater Atlas Stream Network, Province of British Columbia",
+      licence = "Open Government Licence - British Columbia"
+    ),
+    rivers = rivers
+  ),
+  here("data", "processed", "sockeye_rivers.json"),
+  auto_unbox = TRUE, digits = NA
+)
+message("Saved: data/processed/sockeye_rivers.json (",
+        round(file.size(here("data", "processed", "sockeye_rivers.json")) / 1e3), " KB)")

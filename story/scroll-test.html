@@ -101,6 +101,10 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
 #smokex-bars text{font:400 10px "Space Mono",monospace;fill:#5A544A}
 #smokex-bars text.v{fill:var(--ink)}
 .towns{margin:4px 0 8px;padding-left:1.4em;line-height:1.5}
+/* River: the run (same basin map, river layer) */
+.legend i.fish{border-radius:50%;width:9px;height:9px;background:var(--fr2);border:1.5px solid var(--ink)}
+.legend i.place{border-radius:50%;width:9px;height:9px;background:#FBF8F1;border:1.5px solid var(--ink)}
+.legend i.rv{width:16px;height:4px;border:none;background:#2340FF}
 @media (max-width:640px){#basin-wrap{left:8px;right:8px;top:8px;bottom:auto;height:52%} .basincard .ph,.basincard .credit.mapcredit{display:none} .basincard h2{font-size:1.25rem} .basincard{width:calc(100% - 44px)!important;padding:12px 14px} .yrs button{padding:3px 4px;font-size:.66rem}}
 </style></head>
 <body data-river="fraser">
@@ -110,6 +114,7 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
  <button type="button" data-go="2" aria-label="Canyon"><span class="lab">Canyon</span></button>
  <button type="button" data-go="3" aria-label="Flood"><span class="lab">Flood</span></button>
  <button type="button" data-go="8" aria-label="Air"><span class="lab">Air</span></button>
+ <button type="button" data-go="14" aria-label="River"><span class="lab">River</span></button>
 </nav>
 <div class="scrolly">
  <div class="stage" id="stage" aria-hidden="false"><svg id="world" viewBox="0 0 1600 4100" role="img" aria-label="Illustration of the Fraser from its glacier source, down the Fraser Canyon, through a storm cloud, to Sumas Prairie farmland, and on to the dykes near Port Coquitlam."><defs><clipPath id="clipHigh"><rect x="-40" y="-40" width="1680" height="940.5"/></clipPath><clipPath id="clipLow"><rect x="-40" y="899.5" width="1680" height="2000"/></clipPath></defs><g id="frameA"><g id="fr"><defs><pattern id="fdots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="1.6" fill="#111111"/></pattern>
@@ -211,10 +216,20 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
    <p class="climate"><b>For the climate:</b> federal scientists found that human-caused climate change made the area burned in BC's 2017 season 7 to 11 times larger than it would otherwise have been. In 2023, about 2.84 million hectares burned, more than double the 2018 record.</p>
    <p class="credit">Sources: <a href="https://www.canada.ca/en/health-canada/services/publications/healthy-living/wildfire-smoke-health.html">Health Canada, Wildfire smoke and your health</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9285568/">Kirchmeier-Young et al. 2019, Earth's Future</a>; <a href="https://www2.gov.bc.ca/gov/content/safety/wildfire-status/about-bcws/wildfire-history/wildfire-season-summary">BC Wildfire Service season summary</a>.</p></div>
   </section>
+  <section class="step basinstep" data-frame="3" data-basin="run" data-chap="4">
+   <div class="card basincard"><div class="eyebrow">Chapter 4 · River</div><h2>The run</h2>
+   <p class="ph">Every summer and fall, Fraser sockeye swim in from the sea and up the river to the streams where they were born, spawn, and die. Each dot is 10,000 spawners counted on the spawning grounds, swimming up the real river lines to where they were counted. Every dot moves at the same speed, so the long trips finish last.</p>
+   <div class="yrs" role="group" aria-label="Year" id="run-years"></div>
+   <div class="dayrow"><button type="button" id="run-play" aria-pressed="false">Replay</button></div>
+   <div class="readout" id="run-readout" aria-live="polite"></div>
+   <div class="legend" aria-hidden="true"><i class="fish"></i>10,000 spawners <i class="place"></i>spawning place <i class="rv"></i>river route</div>
+   <p class="credit mapcredit">Spawners: Carturan &amp; Peacock (2026), cleaned spawner survey data v4, Pacific Salmon Foundation, CC BY 4.0, from Fisheries and Oceans Canada NuSEDS, Open Government Licence - Canada. Rivers: BC Freshwater Atlas, Open Government Licence - British Columbia.</p></div>
+  </section>
  </div>
 </div>
 <script src="js/smokex_summary.js"></script>
-<p class="after">(End of the prototype. The smoke and sockeye chapters come next.)</p>
+<script src="js/river_run.js"></script>
+<p class="after">(End of the prototype. More of the River chapter comes next.)</p>
 <script>
 (function(){
  const world=document.getElementById("world"), stage=document.getElementById("stage");
@@ -307,7 +322,7 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
  const BX=(window.SMOKEX||{}).summary, basin=document.getElementById("basin");
  const bmap=document.getElementById("basin-map");
  const SX_FIRST=2015, SX_LAST=2025, SX_DEFAULT=2018;
- let sxYear=SX_DEFAULT, sxDay=0, sxTimer=null, sxDots=[], sxPlumeG=null;
+ let sxYear=SX_DEFAULT, sxDay=0, sxTimer=null, sxDots=[], sxPlumeG=null, sxLayer=null, rvLayer=null;
  const fmtN=new Intl.NumberFormat("en-CA");
  function bel(n,a,parent){ const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); (parent||bmap).appendChild(e); return e; }
  function sxBuild(){
@@ -316,19 +331,23 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
   bel("rect",{width:10,height:10,fill:"#8A6A4A","fill-opacity":0.32},pat);
   bel("line",{x1:0,y1:0,x2:0,y2:10,stroke:"#111111","stroke-width":2,"stroke-opacity":0.5},pat);
   bel("path",{d:BX.outline,fill:"#FBF8F1",stroke:"#111111","stroke-width":3.5,"stroke-linejoin":"round"});
-  sxPlumeG=bel("g",{});
-  bel("path",{d:BX.thompson,fill:"none",stroke:"#2340FF","stroke-width":3.5,"stroke-linecap":"round","stroke-linejoin":"round"});
-  bel("path",{d:BX.fraser,fill:"none",stroke:"#2340FF","stroke-width":6,"stroke-linecap":"round","stroke-linejoin":"round"});
+  // Air layers (plumes, schematic rivers, people, home) sit in one group so the
+  // River chapter can hide them and show its own layer on the same map
+  sxLayer=bel("g",{});
+  sxPlumeG=bel("g",{},sxLayer);
+  bel("path",{d:BX.thompson,fill:"none",stroke:"#2340FF","stroke-width":3.5,"stroke-linecap":"round","stroke-linejoin":"round"},sxLayer);
+  bel("path",{d:BX.fraser,fill:"none",stroke:"#2340FF","stroke-width":6,"stroke-linecap":"round","stroke-linejoin":"round"},sxLayer);
+  rvLayer=bel("g",{style:"display:none"});
   // Dot radius grows with the square root of population but never past just under
   // half the grid spacing, so neighbouring cells in the cities stay separate dots
   const cellR=0.46*Math.min(...BX.cells.slice(1).map((c,k)=>{ const d=Math.hypot(c[0]-BX.cells[k][0],c[1]-BX.cells[k][1]); return d>0.1?d:Infinity; }));
   const maxPop=Math.max(...BX.cells.map(c=>c[2]));
-  const dg=bel("g",{stroke:"#111111","stroke-width":1.1});
+  const dg=bel("g",{stroke:"#111111","stroke-width":1.1},sxLayer);
   sxDots=BX.cells.map(c=>bel("circle",{cx:c[0],cy:c[1],r:(cellR*(0.45+0.55*Math.sqrt(c[2]/maxPop))).toFixed(2),fill:"#111111"},dg));
   // Vancouver's label sits to the left so it does not collide with "home" (Port Moody)
   BX.labels.forEach(([n,x,y])=>{ const left=n==="Vancouver"; const t=bel("text",{x:left?x-12:x+9,y:y+(left?-6:4),"text-anchor":left?"end":"start"}); t.textContent=n; });
-  bel("circle",{cx:BX.home[1],cy:BX.home[2],r:7,fill:"none",stroke:"#111111","stroke-width":2,"stroke-dasharray":"3 3"});
-  const hm=bel("text",{x:BX.home[1]+12,y:BX.home[2]+6,class:"home"}); hm.textContent="home";
+  bel("circle",{cx:BX.home[1],cy:BX.home[2],r:7,fill:"none",stroke:"#111111","stroke-width":2,"stroke-dasharray":"3 3"},sxLayer);
+  const hm=bel("text",{x:BX.home[1]+12,y:BX.home[2]+6,class:"home"},sxLayer); hm.textContent="home";
   // year buttons
   const yb=document.getElementById("smokex-years");
   for(let y=SX_FIRST;y<=SX_LAST;y++){ const b=document.createElement("button"); b.type="button"; b.textContent=y; b.dataset.y=y;
@@ -394,9 +413,79 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
   BX.towns.forEach(t=>{ const li=document.createElement("li"); li.textContent=t.csd+": "+Math.round(t.heavy_days)+" days"; ol.appendChild(li); }); }
  function basinShow(mode){
   const on=!!mode&&!!BX; basin.classList.toggle("on",on);
-  if(!on){ sxStop(); return; }
-  haze(0); if(!SMOKEX[sxYear]) sxLoad(sxYear); else sxSet(sxDay);
+  if(!on){ sxStop(); rvStop(); return; }
+  haze(0);
+  const isRiver=mode==="run";
+  sxLayer.style.display=isRiver?"none":""; rvLayer.style.display=isRiver?"":"none";
+  if(isRiver){ sxStop(); rvShow(); return; }
+  rvStop();
+  if(!SMOKEX[sxYear]) sxLoad(sxYear); else sxSet(sxDay);
  }
+ // ---- River: the run. Sockeye dots swim up the real river lines ----
+ // Data: js/river_run.js, made by story/src/river_prep.py from R/03c_sockeye_journey.R.
+ const RV=window.RIVER, RV_SPEED=150;   // km of river per second of animation
+ let rvYear=2022, rvBuilt=false, rvFishG=null, rvPlaceG=null, rvRoutes=[], rvFish=[], rvRaf=null, rvT0=0, rvShown=null;
+ const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ // Join a site's chain of rivers into one route: arrays of x, y, and km from the sea
+ function rvRoute(site){
+  const X=[],Y=[],M=[]; let start=0;
+  site.chain.forEach((ri,k)=>{ const p=RV.rivers[ri].pts, end=site.ends[k];
+   for(let j=0;j<p.length;j+=3){
+    if(p[j+2]>end){ if(j>0){ const t=(end-p[j-1])/Math.max(1e-9,p[j+2]-p[j-1]);
+      X.push(p[j-3]+t*(p[j]-p[j-3])); Y.push(p[j-2]+t*(p[j+1]-p[j-2])); M.push(start+end); } break; }
+    X.push(p[j]); Y.push(p[j+1]); M.push(start+p[j+2]); }
+   start+=end; });
+  return {X,Y,M,len:M[M.length-1]};
+ }
+ function rvAt(r,d){ // position d km from the sea along route r
+  if(d>=r.len) return [r.X[r.X.length-1],r.Y[r.Y.length-1]];
+  let lo=0,hi=r.M.length-1; while(hi-lo>1){ const mid=(lo+hi)>>1; if(r.M[mid]<=d) lo=mid; else hi=mid; }
+  const t=(d-r.M[lo])/Math.max(1e-9,r.M[hi]-r.M[lo]); return [r.X[lo]+t*(r.X[hi]-r.X[lo]), r.Y[lo]+t*(r.Y[hi]-r.Y[lo])];
+ }
+ function rvBuild(){
+  if(rvBuilt||!RV) return; rvBuilt=true;
+  const W={0:5,1:3,2:2};
+  RV.rivers.forEach(r=>{ const p=r.pts; let d="M"+p[0]+" "+p[1]; for(let j=3;j<p.length;j+=3) d+="L"+p[j]+" "+p[j+1];
+   bel("path",{d,fill:"none",stroke:"#2340FF","stroke-width":W[r.level]||1.4,"stroke-linecap":"round","stroke-linejoin":"round"},rvLayer); });
+  rvPlaceG=bel("g",{},rvLayer); rvFishG=bel("g",{},rvLayer);
+  rvRoutes=RV.sites.map(rvRoute);
+  const yb=document.getElementById("run-years");
+  RV.years.forEach(y=>{ const b=document.createElement("button"); b.type="button"; b.textContent=y; b.dataset.y=y;
+   b.setAttribute("aria-pressed",y===rvYear); b.addEventListener("click",()=>{ rvYear=y; rvShown=null; rvShow(); }); yb.appendChild(b); });
+  document.getElementById("run-play").addEventListener("click",()=>{ rvShown=null; rvShow(); });
+ }
+ function rvShow(){
+  rvBuild(); if(!RV) return;
+  document.querySelectorAll("#run-years button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.y===rvYear));
+  if(rvShown===rvYear) return;   // already swum; scrolling back does not restart it
+  rvStop(); rvShown=rvYear;
+  const k=RV.years.indexOf(rvYear), dots=RV.dots[rvYear], sum=RV.summaries[k];
+  rvPlaceG.textContent=""; rvFishG.textContent="";
+  RV.sites.forEach((s,i)=>{ if(s.n[k]>0){ const r=rvRoutes[i]; bel("circle",{cx:r.X[r.X.length-1],cy:r.Y[r.Y.length-1],r:2.6,fill:"#FBF8F1",stroke:"#111111","stroke-width":1.1},rvPlaceG); } });
+  // fish: a small random start delay and offset, so dots on one route do not sit on top of each other
+  rvFish=[]; let seed=rvYear;
+  const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  RV.sites.forEach((s,i)=>{ for(let j=0;j<dots[i];j++){
+    const c=bel("circle",{r:3.1,fill:"#FF2E97",stroke:"#111111","stroke-width":0.9},rvFishG);
+    rvFish.push({c,r:rvRoutes[i],delay:rnd()*2.5,dx:(rnd()-0.5)*5,dy:(rnd()-0.5)*5}); } });
+  const total=dots.reduce((a,b)=>a+b,0);
+  const head=rvYear+": "+(sum.spawners/1e6).toFixed(1)+" million spawners counted in "+sum.streams+" places";
+  const ro=document.getElementById("run-readout");
+  const line=(txt)=>{ ro.textContent=""; const b=document.createElement("b"); b.textContent=head; ro.appendChild(b); ro.appendChild(document.createElement("br")); ro.appendChild(document.createTextNode(txt)); };
+  const done=()=>line("All "+fmtN.format(total)+" dots have arrived. Median trip "+fmtN.format(sum.median_km)+" km.");
+  document.getElementById("basin-desc").textContent="Map of Fraser sockeye routes from the sea to "+rvPlaceG.childNodes.length+" spawning places in "+rvYear+". "+head+". Median trip "+sum.median_km+" km; the longest trips, to the Early Stuart creeks, are over 1,200 km.";
+  if(reduceMotion){ rvFish.forEach(f=>{ const [x,y]=rvAt(f.r,f.r.len); f.c.setAttribute("cx",x+f.dx); f.c.setAttribute("cy",y+f.dy); }); done(); return; }
+  rvT0=performance.now();
+  const btn=document.getElementById("run-play"); btn.setAttribute("aria-pressed","true");
+  const tick=now=>{ const t=(now-rvT0)/1000; let swimming=0, far=0;
+   rvFish.forEach(f=>{ const d=Math.max(0,(t-f.delay)*RV_SPEED); const [x,y]=rvAt(f.r,d);
+    f.c.setAttribute("cx",(x+f.dx).toFixed(1)); f.c.setAttribute("cy",(y+f.dy).toFixed(1));
+    if(d<f.r.len) swimming++; far=Math.max(far,Math.min(d,f.r.len)); });
+   if(swimming>0){ line("Still swimming: "+fmtN.format(swimming)+" of "+fmtN.format(total)+" dots · farthest so far "+fmtN.format(Math.round(far))+" km"); rvRaf=requestAnimationFrame(tick); }
+   else { rvRaf=null; btn.setAttribute("aria-pressed","false"); done(); } };
+  rvRaf=requestAnimationFrame(tick);
+ }
+ function rvStop(){ if(rvRaf){ cancelAnimationFrame(rvRaf); rvRaf=null; rvShown=null; } }
  // Open on 9 Aug 2018: heavy smoke over the Interior while the coast is still clear
  const SX_OPEN="2018-08-09";
  if(BX){ sxBuild(); sxDay=Math.round((Date.parse(SX_OPEN)-Date.parse(SX_DEFAULT+"-05-01"))/864e5); }
@@ -412,7 +501,7 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
   if(w){ water.style.transform=`translateY(${WATER[w]})`;
     const spring=w==="spring"; rain.style.opacity=spring?0:(w==="peak"?1:(w==="after"?0.15:0.3));
     clouds.style.opacity=spring?0:1; sun.style.opacity=spring?1:0; tulips.style.opacity=spring?1:0; }
-  const chap = Math.min(frame,3);
+  const chap = s.dataset.chap!==undefined ? +s.dataset.chap : Math.min(frame,3);
   dots.forEach((d,k)=>{ d.classList.toggle("done",k<chap); if(k===chap) d.setAttribute("aria-current","step"); else d.removeAttribute("aria-current"); });
  }
  const io=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting) show(steps.indexOf(e.target)); }); },{rootMargin:"-49% 0px -49% 0px"});
