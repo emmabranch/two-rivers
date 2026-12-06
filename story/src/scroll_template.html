@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll test: Source to Sea</title>
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=bricolage-grotesque:400,700,800|space-mono:400,700&display=swap">
+<style>
+:root{--ink:#111111;--paper:#F3EEE3;--fr:#C4006A;--fr2:#FF2E97;--ed:#7D5A00;--ed2:#FFC800;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.scrolly{position:relative}
+.stage{position:sticky;top:0;height:100svh;min-height:560px;overflow:hidden;border-bottom:3px solid var(--ink)}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 1.1s cubic-bezier(.45,.05,.25,1)}
+#world #water{transition:transform .9s ease-out}
+#world #rain,#world #clouds,#world #sun,#world #tulips,#world #fr,#world #ed,#world #haze-far,#world #haze-near,#world #air-sun-red,#world #smoke-puffs{transition:opacity .35s ease}
+@media (prefers-reduced-motion: reduce){#world,#world *{transition:none!important}}
+.steps{position:relative;margin-top:-100svh;z-index:2;pointer-events:none}
+.step{min-height:100svh;display:flex;align-items:center;padding:0 0 0 clamp(16px,4vw,56px)}
+.step:first-child{align-items:flex-start;padding-top:clamp(16px,6vh,64px)}
+.card{pointer-events:auto;width:min(460px,calc(100% - 80px));background:var(--paper);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:18px 20px}
+.card.hero{width:min(560px,calc(100% - 80px))}
+.eyebrow{font-family:"Space Mono",monospace;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.card h1{font-weight:800;font-size:clamp(1.9rem,4.6vw,3.2rem);line-height:1.02;margin:8px 0 10px}
+.card h2{font-weight:800;font-size:1.5rem;line-height:1.1;margin:6px 0 8px}
+.card p{margin:0 0 10px;line-height:1.5}
+.f{color:var(--fr)} .e{color:var(--ed)}
+.card img.mot{float:right;width:64px;height:64px;margin:0 0 6px 10px}
+.switch{display:flex;gap:10px;flex-wrap:wrap}
+.switch button{font:700 1rem/1.1 "Bricolage Grotesque",system-ui,sans-serif;padding:10px 14px;border:3px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:4px 4px 0 var(--ink);text-align:left;min-width:140px}
+.switch button small{display:block;font:400 .72rem/1.3 "Space Mono",monospace;margin-top:2px}
+#btn-fraser[aria-pressed="true"]{background:var(--fr2)} #btn-eden[aria-pressed="true"]{background:var(--ed2)}
+button:focus-visible,a:focus-visible{outline:3px solid #2340FF;outline-offset:3px}
+.datum{font-family:"Space Mono",monospace;font-size:.85rem;border-top:2px solid var(--ink);padding-top:8px;margin-top:8px}
+.credit{font-family:"Space Mono",monospace;font-size:.7rem;color:#5A544A}
+.health{border-left:6px solid var(--fr2);padding-left:10px}
+.climate{border-left:6px solid #2340FF;padding-left:10px}
+.card a{color:#2340FF;font-weight:700}
+/* mini river progress */
+.mini{position:fixed;right:clamp(10px,2vw,24px);top:clamp(16px,6vh,64px);z-index:5;display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 10px;background:var(--paper);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.mini::before{content:"";position:absolute;top:52px;bottom:16px;left:50%;width:6px;margin-left:-3px;background:#2340FF;border:2px solid var(--ink)}
+.mini button{position:relative;width:20px;height:20px;border-radius:50%;border:3px solid var(--ink);background:#fff;margin:10px 0;cursor:pointer;padding:0}
+.mini button.done{background:var(--fr2)}
+.mini button[aria-current="step"]{background:var(--fr2);box-shadow:0 0 0 4px var(--paper),0 0 0 7px var(--ink)}
+.mini .lab{position:absolute;right:34px;top:50%;transform:translateY(-50%);white-space:nowrap;font:700 .72rem "Space Mono",monospace;background:var(--paper);border:2px solid var(--ink);padding:2px 6px;opacity:0;pointer-events:none}
+.mini button:hover .lab,.mini button:focus-visible .lab,.mini button[aria-current="step"] .lab{opacity:1}
+.miniswitch{display:flex;gap:4px;margin:4px 0 2px;position:relative;z-index:1}
+.mini .ms{width:26px;height:26px;border-radius:0;margin:0;border:2px solid var(--ink);background:#fff;font:700 .8rem 'Space Mono',monospace;line-height:1}
+.mini .ms[data-r=fraser][aria-pressed=true]{background:var(--fr2)} .mini .ms[data-r=eden][aria-pressed=true]{background:var(--ed2)}
+.edenhold{position:absolute;inset:0;background:rgba(255,200,0,.55);display:flex;align-items:center;justify-content:center;z-index:1}
+.edenhold[hidden]{display:none}
+body[data-river="eden"] .mini button.done,body[data-river="eden"] .mini button[aria-current="step"]{background:var(--ed2)}
+body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
+.edenhold .card{width:min(440px,80%);box-shadow:8px 8px 0 var(--ink)}
+.step.replay{min-height:360svh;align-items:flex-start}
+.step.replay .card{position:sticky;top:max(16px,calc(50svh - 270px))}
+.step.replay.smokestep{min-height:800svh}
+.step.replay .smokecard{top:max(16px,calc(50svh - 200px))}
+.step.phone-only{display:none}
+@media (max-width:640px){.step.phone-only{display:flex}}
+.step .card{transition:opacity .25s ease}
+@media (max-width:640px){.step:not(.is-active) .card{opacity:0}}
+@media (prefers-reduced-motion: reduce){.step .card{transition:none}}
+.readout{font-family:"Space Mono",monospace;font-size:.82rem;line-height:1.45;border-top:2px solid var(--ink);padding-top:8px;margin:8px 0 6px;min-height:2.9em}
+#flood-chart text{font:400 10px "Space Mono",monospace;fill:#5A544A}
+@media (max-width:640px){.step.replay{align-items:flex-start}.step.replay .card{top:max(12px,calc(100svh - 420px));padding:14px 16px} .replaycard .ph{display:none} .replaycard h2{font-size:1.25rem} .replaycard .credit{font-size:.62rem;margin:0} .mini{transform:scale(.8);transform-origin:top right}}
+.smokecard{width:min(680px,calc(100% - 80px))!important;display:grid;grid-template-columns:1fr 210px;column-gap:16px}
+.smokecard > *{grid-column:1}
+.smokecard #smoke-map{grid-column:2;grid-row:1 / span 6;align-self:start;display:block;width:210px;height:auto;border:2px solid var(--ink);background:#fff}
+.legend{font:400 .68rem/1.6 "Space Mono",monospace;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin-bottom:4px}
+.legend i{display:inline-block;width:12px;height:12px;border:1.5px solid var(--ink);vertical-align:middle}
+.legend i.pl{background:#8A6A4A;opacity:.55}
+@media (max-width:640px){.smokecard{display:block;width:calc(100% - 44px)!important} .smokecard #smoke-map{width:auto;height:150px;margin:0 auto 6px} .smokecard h2{font-size:1.25rem} .step.replay.smokestep{min-height:800svh}
+.step.replay .smokecard{top:max(12px,calc(100svh - 470px))}}
+.after{max-width:720px;margin:48px auto;padding:0 20px;font-family:"Space Mono",monospace;font-size:.85rem}
+@media (max-width:640px){
+ .step{align-items:flex-end;padding:0 12px 24px}
+ .step:first-child{align-items:flex-start;padding-top:16px}
+ .card,.card.hero{width:calc(100% - 44px)}
+ .card img.mot{width:48px;height:48px}
+ .switch button{min-width:0;flex:1}
+ .mini .lab{display:none}
+}
+</style></head>
+<body data-river="fraser">
+<nav class="mini" aria-label="River and chapters">
+ <div class="miniswitch" role="group" aria-label="River"><button type="button" class="ms" data-r="fraser" aria-pressed="true" aria-label="Fraser">F</button><button type="button" class="ms" data-r="eden" aria-pressed="false" aria-label="Eden">E</button></div>
+ <button type="button" data-go="0" aria-label="Source"><span class="lab">Source</span></button>
+ <button type="button" data-go="2" aria-label="Canyon"><span class="lab">Canyon</span></button>
+ <button type="button" data-go="3" aria-label="Flood"><span class="lab">Flood</span></button>
+ <button type="button" data-go="8" aria-label="Air"><span class="lab">Air</span></button>
+</nav>
+<div class="scrolly">
+ <div class="stage" id="stage" aria-hidden="false">%%SVG%%<div class="edenhold" id="edenhold" hidden><div class="card"><div class="eyebrow">The Eden · coming in a later phase</div><h2 id="edenhold-title"></h2><p id="edenhold-text"></p><p class="credit">Switch back to F to keep following the Fraser.</p></div></div></div>
+ <div class="steps">
+  <section class="step" data-frame="0">
+   <div class="card hero">
+    <img class="mot" src="../images/motif.svg" alt="">
+    <div class="eyebrow">Portfolio project · R · D3 · open data</div>
+    <h1>Source to Sea: <span class="f">two</span> <span class="e">rivers.</span></h1>
+    <p id="lede">Follow the Fraser from the Rockies to the Salish Sea: floods, smoke, and salmon, told with open data.</p>
+    <div class="switch" role="group" aria-label="Choose a river">
+     <button id="btn-fraser" type="button" aria-pressed="true">Fraser<small>British Columbia</small></button>
+     <button id="btn-eden" type="button" aria-pressed="false">Eden<small>Cumbria</small></button>
+    </div>
+   </div>
+  </section>
+  <section class="step" data-frame="0">
+   <div class="card"><div class="eyebrow">Chapter 1 · Mountains</div><h2>Where the <span class="f">Fraser</span> begins</h2>
+   <p>Placeholder text: the river starts as meltwater from snow and ice high in the Rockies.</p></div>
+  </section>
+  <section class="step" data-frame="1">
+   <div class="card"><div class="eyebrow">On the way down</div><h2>Through the canyon</h2>
+   <p>Placeholder text: the river squeezes through the Fraser Canyon, with the railway clinging to the rock.</p></div>
+  </section>
+  <section class="step" data-frame="2" data-water="low">
+   <div class="card"><div class="eyebrow">Chapter 2 · Flood</div><h2>Sumas Prairie, November 2021</h2>
+   <p>Sumas Prairie is farmland on the bed of a lake. Semá:th X̱ó:tsa (Sumas Lake) was at the heart of Semá:th territory until it was drained between 1920 and 1924 to make farmland. In the Semá:th First Nation's words, the draining "brought profound and lasting harm to the Stó:lō people."</p>
+   <p><a href="https://sumasfirstnation.com/about/our-territory/">Read about Semá:th territory on the Sumas First Nation's website</a></p>
+   <div class="datum">1 Nov 2021 · Sumas River 1.96 m</div></div>
+  </section>
+  <section class="step phone-only" data-frame="2" data-water="low">
+   <div class="card"><div class="eyebrow">Chapter 2 · Flood</div><h2>Three storms in a month</h2>
+   <p>On 14 November, an atmospheric river brought two days of heavy rain. The Nooksack River overflowed in Washington, and the water ran north across the border into Sumas Prairie. More than 3,300 people from 1,100 properties had to leave, and many farm animals were lost. Two more storms followed before the prairie could drain. Keep scrolling to watch each day.</p></div>
+  </section>
+  <section class="step replay" data-frame="2" data-replay="1">
+   <div class="card replaycard"><div class="eyebrow">Chapter 2 · Flood</div><h2>Three storms in a month</h2>
+   <p class="ph">On 14 November, an atmospheric river brought two days of heavy rain. The Nooksack River overflowed in Washington, and the water ran north across the border into Sumas Prairie. More than 3,300 people from 1,100 properties had to leave, and many farm animals were lost. Two more storms followed before the prairie could drain. Keep scrolling to watch each day.</p>
+   <div class="readout" id="flood-readout" aria-hidden="true"></div>
+   <svg id="flood-chart" viewBox="0 0 320 130" width="100%" height="130" role="img" aria-labelledby="flood-chart-desc"><desc id="flood-chart-desc"></desc></svg>
+   <p class="credit">Sumas River near Huntingdon: Water Survey of Canada (HYDAT), Open Government Licence - Canada. Nooksack River at North Cedarville: USGS, public domain. Daily means. Evacuations: <a href="https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/emergency-preparedness-response-recovery/embc/reports/abbotsford-community_summary.pdf">City of Abbotsford and Province of BC, 2022</a>.</p></div>
+  </section>
+  <section class="step" data-frame="2" data-water="after">
+   <div class="card"><div class="eyebrow">Chapter 2 · Flood</div><h2>After the water</h2>
+   <p class="health"><b>For people:</b> a flood doesn't end when the water goes down. BC's climate and health assessment found that the emotional impact of recent floods and wildfires lasts long after the immediate danger has passed.</p>
+   <p class="climate"><b>For the climate:</b> climate scientists found that human-caused climate change made atmospheric rivers like this one at least 60% more likely. And it happened again: in December 2025, the Nooksack overtopped its banks and water crossed into Sumas Prairie.</p>
+   <p class="credit">Sources: <a href="https://nrs.objectstore.gov.bc.ca/xedyjn/Projects/2023/ClimateReadyBC/page_health_r2r/R2R-Chapter-9.pdf">Climate Change and Health in BC: From Risk to Resilience, Chapter 9</a>; <a href="https://dspace.library.uvic.ca/items/9e87c7a6-ba88-4a3e-b7d2-e8a3d04da3ac">Gillett et al. (2022), Human influence on the 2021 British Columbia floods</a>; <a href="https://www.abbotsford.ca/node/9002">City of Abbotsford, Flood Response and Recovery</a>.</p></div>
+  </section>
+  <section class="step" data-frame="2" data-water="spring">
+   <div class="card"><div class="eyebrow">Chapter 2 · Flood</div><h2>And then, tulips</h2>
+   <p>Recovery takes years. Lakeland Flowers, on Sumas Prairie, was flooded in 2021. In April 2023, the Abbotsford Tulip Festival came back, its first since 2019.</p>
+   <p class="credit">Source: <a href="https://www.countrylifeinbc.com/abbotsford-tulip-festival-returns/">Country Life in BC, 19 April 2023</a>.</p></div>
+  </section>
+  <section class="step" data-frame="3" data-haze="0">
+   <div class="card"><div class="eyebrow">Chapter 3 · Air</div><h2>The dyke at home</h2>
+   <p>Placeholder text: a clear summer day on the dykes near Port Coquitlam, with Golden Ears across the river.</p></div>
+  </section>
+  <section class="step phone-only" data-frame="3" data-haze="0">
+   <div class="card"><div class="eyebrow">Chapter 3 · Air</div><h2>Summer 2018</h2>
+   <p>Placeholder text: wildfire smoke moves down the river. Keep scrolling to watch July to September, one day at a time.</p></div>
+  </section>
+  <section class="step replay smokestep" data-frame="3" data-replay="smoke">
+   <div class="card replaycard smokecard"><div class="eyebrow">Chapter 3 · Air</div><h2>Summer 2018</h2>
+   <p class="ph">Placeholder text: wildfire smoke moves down the river. Keep scrolling to watch July to September, one day at a time.</p>
+   <div class="readout" id="smoke-readout" aria-hidden="true"></div>
+   <svg id="smoke-map" role="img" aria-labelledby="smoke-map-desc" width="100%"><desc id="smoke-map-desc"></desc></svg>
+   <div class="legend" aria-hidden="true"><span>Daily PM2.5 (µg/m³):</span><i style="background:#fff"></i>under 25<i style="background:#FF5CB8"></i>25+<i style="background:#FF2E97"></i>50+<i style="background:#C4006A"></i>100+<i style="background:#111"></i>250+<i class="pl"></i>heavy smoke from satellite</div>
+   <p class="credit">PM2.5: BC Ministry of Environment and Parks, verified hourly data, Open Government Licence - British Columbia. Smoke: NOAA Hazard Mapping System, public domain. River lines simplified.</p></div>
+  </section>
+ </div>
+</div>
+<p class="after">(End of the prototype. The smoke and sockeye chapters come next.)</p>
+<script>
+(function(){
+ const world=document.getElementById("world"), stage=document.getElementById("stage");
+ const steps=[...document.querySelectorAll(".step")];
+ const dots=[...document.querySelectorAll(".mini button[data-go]")];
+ const FRAME_H=900; let frame=0, scale=1, ox=0, H=0;
+ function layout(){
+  const W=stage.clientWidth; H=stage.clientHeight;
+  scale=Math.max(W/1600,H/FRAME_H); ox=(W-1600*scale)/2;
+  world.setAttribute("width",1600*scale); world.setAttribute("height",4100*scale);
+  place(false);
+ }
+ function place(){
+  // bottom-align each frame; on phones lift it so the action sits above the text card
+  const bottom = stage.clientWidth<=640 ? H*0.62 : H;
+  const y=-(frame*FRAME_H*scale)+(bottom-FRAME_H*scale);
+  world.style.transform=`translate(${ox}px,${y}px)`;
+ }
+ const water=document.getElementById("water"), rain=document.getElementById("rain"),
+       clouds=document.getElementById("clouds"), sun=document.getElementById("sun"), tulips=document.getElementById("tulips");
+ const WATER={low:"795px",peak:"645px",after:"795px",spring:"795px"};
+ const DAYS=%%DATA%%;
+ const STOPS=[[1.8,795],[2.6,772],[3.0,722],[3.4,690],[4.11,645]];
+ function yFor(l){ if(l==null) return null; if(l<=STOPS[0][0]) return STOPS[0][1];
+  for(let k=1;k<STOPS.length;k++){ const [a,ya]=STOPS[k-1],[b,yb]=STOPS[k]; if(l<=b) return ya+(yb-ya)*(l-a)/(b-a); }
+  return STOPS[STOPS.length-1][1]; }
+ const fmt=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+ const fmtLong=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"long",timeZone:"UTC"});
+ // chart: Sumas River daily level, with a dot for the current day
+ const chart=document.getElementById("flood-chart"), NS="http://www.w3.org/2000/svg";
+ const CX=(i)=>34+i*(276/(DAYS.length-1)), CY=(l)=>110-(l-1.5)*(96/3);
+ function el(n,a){ const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); chart.appendChild(e); return e; }
+ [2,3,4].forEach(m=>{ el("line",{x1:34,x2:310,y1:CY(m),y2:CY(m),stroke:"#DCD4C4","stroke-width":1});
+   const tx=el("text",{x:30,y:CY(m)+3.5,"text-anchor":"end"}); tx.textContent=m+" m"; });
+ [[0,"1 Nov"],[15,"16 Nov"],[29,"30 Nov"],[44,"15 Dec"]].forEach(([i,lab])=>{ const tx=el("text",{x:CX(i),y:126,"text-anchor":i===0?"start":(i===44?"end":"middle")}); tx.textContent=lab; });
+ el("polyline",{points:DAYS.map((d,i)=>CX(i)+","+CY(d.lvl)).join(" "),fill:"none",stroke:"#FF2E97","stroke-width":3,"stroke-linejoin":"round"});
+ const vline=el("line",{y1:8,y2:110,stroke:"#111111","stroke-width":1.5,"stroke-dasharray":"3 3"});
+ const dot=el("circle",{r:6,fill:"#FF2E97",stroke:"#111111","stroke-width":2.5});
+ (function(){ const max=DAYS.reduce((m,d,i)=>d.lvl>DAYS[m].lvl?i:m,0);
+   document.getElementById("flood-chart-desc").textContent="Line chart of the daily Sumas River level from 1 November to 15 December 2021. It starts near "+DAYS[0].lvl.toFixed(2)+" m, peaks at "+DAYS[max].lvl.toFixed(2)+" m on "+fmtLong.format(new Date(DAYS[max].d+"T00:00:00Z"))+", and rises again in late November before falling back by mid December."; })();
+ let curDay=-1;
+ function setDay(i){ if(i===curDay) return; curDay=i; const d=DAYS[i];
+  const y=yFor(d.lvl); if(y!=null) water.style.transform=`translateY(${y.toFixed(1)}px)`;
+  rain.style.opacity=Math.min(1,0.08+d.nk/1400).toFixed(2);
+  clouds.style.opacity=1; sun.style.opacity=0; tulips.style.opacity=0;
+  const ro=document.getElementById("flood-readout"); ro.innerHTML=""; const b1=document.createElement("b"); b1.textContent=fmt.format(new Date(d.d+"T00:00:00Z")); ro.appendChild(b1); ro.appendChild(document.createElement("br")); ro.appendChild(document.createTextNode("Sumas River "+d.lvl.toFixed(2)+" m · Nooksack "+Math.round(d.nk).toLocaleString("en-CA")+" m³/s"));
+  vline.setAttribute("x1",CX(i)); vline.setAttribute("x2",CX(i)); dot.setAttribute("cx",CX(i)); dot.setAttribute("cy",CY(d.lvl)); }
+ const SM=%%SMOKE%%;
+ const smap=document.getElementById("smoke-map"); smap.setAttribute("viewBox","0 0 "+SM.w+" "+SM.h);
+ function sel(n,a,parent){ const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); (parent||smap).appendChild(e); return e; }
+ const plumeG=sel("g",{});
+ sel("path",{d:SM.thompson,fill:"none",stroke:"#2340FF","stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"});
+ sel("path",{d:SM.fraser,fill:"none",stroke:"#2340FF","stroke-width":4,"stroke-linejoin":"round","stroke-linecap":"round"});
+ const sdots=SM.stations.map(s=>sel("circle",{cx:s.xy[0],cy:s.xy[1],r:s.name.startsWith("Port Moody")?7:5.5,stroke:"#111","stroke-width":2,fill:"#fff"}));
+ const pmIdx=SM.stations.findIndex(s=>s.name.startsWith("Port Moody"));
+ SM.labels.forEach(([n,x,y])=>{ const tx=sel("text",{x:x+8,y:y+3,style:'font:400 9px "Space Mono",monospace;fill:#5A544A'}); tx.textContent=n; });
+ const ring=sel("circle",{cx:SM.stations[pmIdx].xy[0],cy:SM.stations[pmIdx].xy[1],r:11,fill:"none",stroke:"#111","stroke-width":1.5,"stroke-dasharray":"2 2"});
+ const lab=sel("text",{x:SM.stations[pmIdx].xy[0]-14,y:SM.stations[pmIdx].xy[1]+3,"text-anchor":"end",style:'font:700 9px "Space Mono",monospace'}); lab.textContent="home";
+ function pmCol(v){ if(v==null) return "#DCD4C4"; return v>=250?"#111111":v>=100?"#C4006A":v>=50?"#FF2E97":v>=25?"#FF5CB8":"#FFFFFF"; }
+ const DEN={Light:0.14,Medium:0.22,Heavy:0.32};
+ (function(){ const v=SM.stations[pmIdx].v; let mi=0; v.forEach((x,i)=>{ if(x!=null && x>v[mi]) mi=i; });
+   let worst=[]; SM.stations.forEach(s=>{ let m=-1,mi2=0; s.v.forEach((x,i)=>{ if(x!=null&&x>m){m=x;mi2=i;} }); worst.push(s.name+" "+Math.round(m)+" on "+fmtLong.format(new Date(SM.dates[mi2]+"T00:00:00Z"))); });
+   document.getElementById("smoke-map-desc").textContent="Map of the Fraser with 9 air quality stations and satellite smoke outlines, replayed day by day from 1 July to 30 September 2018. Highest daily PM2.5 at each station, in micrograms per cubic metre: "+worst.join("; ")+"."; })();
+ let curSmoke=-1;
+ function setSmoke(i){ if(i===curSmoke) return; curSmoke=i; const d=SM.dates[i];
+  SM.stations.forEach((s,k)=>sdots[k].setAttribute("fill",pmCol(s.v[i])));
+  plumeG.textContent=""; (SM.plumes[d]||[]).forEach(([den,p])=>sel("path",{d:p,fill:"#8A6A4A","fill-opacity":DEN[den]||0.2,stroke:"none"},plumeG));
+  const ov=SM.overhead[i]; document.getElementById('smoke-puffs').style.opacity=[0,0.45,0.7,0.9][ov]; document.getElementById('smoke-drift').setAttribute('transform','translate('+(-i*9)+',0)');
+  const pm=SM.stations[pmIdx].v[i]; haze(pm==null?0:Math.min(1,Math.sqrt(Math.max(0,pm-3)/90)));
+  let top=-1,topName=""; SM.stations.forEach(s=>{ if(s.v[i]!=null && s.v[i]>top){ top=s.v[i]; topName=s.name; } });
+  const ro=document.getElementById("smoke-readout"); ro.textContent=""; const b1=document.createElement("b"); b1.textContent=fmt.format(new Date(d+"T00:00:00Z")); ro.appendChild(b1); ro.appendChild(document.createElement("br"));
+  ro.appendChild(document.createTextNode("Port Moody "+(pm==null?"no reading":Math.round(pm)+" µg/m³")+" · highest: "+topName.replace(/ (Plaza 400|Senior Secondary|Columneetza School|Federal Building|Airport|Central|Rocky Point Park|International Airport #2)$/,"")+" "+Math.round(top)));
+ }
+ const smokeStep=document.querySelector('.step[data-replay="smoke"]');
+ function stepProgress(st){ const r=st.getBoundingClientRect(), vh=window.innerHeight; return Math.min(1,Math.max(0,(vh*0.5-r.top)/Math.max(1,r.height-vh))); }
+ const replayStep=document.querySelector(".step.replay");
+ function replayProgress(){ const r=replayStep.getBoundingClientRect(), vh=window.innerHeight;
+  const p=(vh*0.5-r.top)/Math.max(1,r.height-vh); return Math.min(1,Math.max(0,p)); }
+ let ticking=false;
+ window.addEventListener("scroll",()=>{ if(ticking) return; ticking=true; requestAnimationFrame(()=>{ ticking=false;
+   if(steps[current]===replayStep) setDay(Math.round(replayProgress()*(DAYS.length-1)));
+   else if(steps[current]===smokeStep) setSmoke(Math.round(stepProgress(smokeStep)*(SM.dates.length-1))); }); },{passive:true});
+ let river='fraser';
+ const EDEN={1:['The Eden on its way down','From the fells, the Eden runs north through its valley towards Carlisle. This part of the story is still to come.'],2:['Flood: Storm Desmond','December 2015, when Carlisle went under water. This chapter is still to come.'],3:['Air: foot-and-mouth, 2001','A hard year for farms and towns on the fells. This chapter is still to come.']};
+ function edenHold(){ const h=document.getElementById('edenhold');
+  if(river==='eden' && frame>0){ document.getElementById('edenhold-title').textContent=EDEN[frame][0]; document.getElementById('edenhold-text').textContent=EDEN[frame][1]; h.hidden=false; } else h.hidden=true; }
+ let current=0;
+ function haze(h){ if(h===0){ const p=document.getElementById('smoke-puffs'); if(p) p.style.opacity=0; } document.getElementById('haze-far').style.opacity=(0.85*h).toFixed(2); document.getElementById('haze-near').style.opacity=(0.4*h).toFixed(2); document.getElementById('air-sun-red').style.opacity=Math.min(1,h*1.6).toFixed(2); }
+ function show(i){
+  current=i; steps.forEach((st,k)=>st.classList.toggle('is-active',k===i)); const s=steps[i]; frame=+s.dataset.frame; place(); edenHold();
+  if(s.dataset.haze!==undefined) haze(+s.dataset.haze);
+  if(s.dataset.replay==='smoke'){ curSmoke=-1; setSmoke(Math.round(stepProgress(smokeStep)*(SM.dates.length-1))); }
+  else if(s.dataset.replay){ curDay=-1; setDay(Math.round(replayProgress()*(DAYS.length-1))); }
+  const w=s.dataset.water;
+  if(w){ water.style.transform=`translateY(${WATER[w]})`;
+    const spring=w==="spring"; rain.style.opacity=spring?0:(w==="peak"?1:(w==="after"?0.15:0.3));
+    clouds.style.opacity=spring?0:1; sun.style.opacity=spring?1:0; tulips.style.opacity=spring?1:0; }
+  const chap = Math.min(frame,3);
+  dots.forEach((d,k)=>{ d.classList.toggle("done",k<chap); if(k===chap) d.setAttribute("aria-current","step"); else d.removeAttribute("aria-current"); });
+ }
+ const io=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting) show(steps.indexOf(e.target)); }); },{rootMargin:"-49% 0px -49% 0px"});
+ steps.forEach(s=>io.observe(s));
+ dots.forEach(d=>d.addEventListener("click",()=>{ steps[+d.dataset.go].scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }));
+ // river switch (Eden shows its opening frame only, for now)
+ const LEDE={fraser:"Follow the Fraser from the Rockies to the Salish Sea: floods, smoke, and salmon, told with open data.",
+  eden:"Follow the Eden from the Cumbrian fells to the Solway Firth. The Eden's chapters are coming."};
+ function pick(r){ river=r; document.body.dataset.river=r; edenHold();
+  document.getElementById("fr").style.cssText = r==="fraser"?"":"opacity:0;visibility:hidden";
+  document.getElementById("ed").style.cssText = r==="eden"?"":"opacity:0;visibility:hidden";
+  document.getElementById("btn-fraser").setAttribute("aria-pressed",r==="fraser");
+  document.getElementById("btn-eden").setAttribute("aria-pressed",r==="eden");
+  document.getElementById("lede").textContent=LEDE[r];
+  document.querySelectorAll('.ms').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r)); }
+ document.getElementById("btn-fraser").onclick=()=>pick("fraser");
+ document.getElementById("btn-eden").onclick=()=>pick("eden");
+ document.querySelectorAll('.ms').forEach(b=>b.addEventListener('click',()=>pick(b.dataset.r)));
+ // only re-layout when the width changes (phone address bars change the height)
+ let lastW=0; function maybe(){ if(stage.clientWidth!==lastW){ lastW=stage.clientWidth; layout(); } }
+ window.addEventListener("resize",maybe); maybe(); show(0);
+})();
+</script></body></html>
