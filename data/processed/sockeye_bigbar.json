@@ -1,0 +1,116 @@
+{
+  "meta": {
+    "question": "Did sockeye spawning above the Big Bar slide fare worse after 2019 than sockeye spawning below it?",
+    "measure": "Ratio of rate ratios (after/before change above Big Bar divided by the change below), negative binomial regression with stream-by-cycle and year fixed effects",
+    "before": [2015, 2016, 2017, 2018],
+    "after": [2020, 2021, 2022, 2023],
+    "note": "Spawners counted on the grounds (escapement), not total returns. Survey effort varies between streams and years.",
+    "source": "Carturan, B. & Peacock, S. (2026). Cleaned spawner survey data (v4). Pacific Salmon Foundation. https://doi.org/10.5281/zenodo.19959144. Derived from Fisheries and Oceans Canada NuSEDS.",
+    "licence": "CC BY 4.0 (cleaned data); Open Government Licence - Canada (NuSEDS)"
+  },
+  "crude": {
+    "above": 1.228,
+    "below": 0.6597,
+    "ratio": 1.861
+  },
+  "main": {
+    "rr": 2.004,
+    "lo": 1.621,
+    "hi": 2.477,
+    "p": 1.35e-10,
+    "streams": 230,
+    "rows": 1440,
+    "theta": 1.377
+  },
+  "sensitivity": {
+    "early_summer_only": {
+      "rr": 3.075,
+      "lo": 1.834,
+      "hi": 5.157,
+      "p": 2.062e-05,
+      "streams": 57,
+      "rows": 398,
+      "theta": 1.75
+    },
+    "all_years": {
+      "rr": 1.529,
+      "lo": 1.218,
+      "hi": 1.92,
+      "p": 0.0002537,
+      "streams": 103,
+      "rows": 824,
+      "theta": 1.772
+    },
+    "after_2021_2024": {
+      "rr": 2.121,
+      "lo": 1.709,
+      "hi": 2.632,
+      "p": 8.931e-12,
+      "streams": 223,
+      "rows": 1436,
+      "theta": 1.319
+    }
+  },
+  "by_year": [
+    {
+      "year": 2011,
+      "rr": 0.1596,
+      "lo": 0.09414,
+      "hi": 0.2707
+    },
+    {
+      "year": 2012,
+      "rr": 2.16,
+      "lo": 1.146,
+      "hi": 4.072
+    },
+    {
+      "year": 2013,
+      "rr": 1.28,
+      "lo": 0.775,
+      "hi": 2.114
+    },
+    {
+      "year": 2014,
+      "rr": 0.5237,
+      "lo": 0.336,
+      "hi": 0.8163
+    },
+    {
+      "year": 2019,
+      "rr": 0.7088,
+      "lo": 0.4052,
+      "hi": 1.24
+    },
+    {
+      "year": 2020,
+      "rr": 0.204,
+      "lo": 0.1036,
+      "hi": 0.4017
+    },
+    {
+      "year": 2021,
+      "rr": 2.69,
+      "lo": 1.618,
+      "hi": 4.473
+    },
+    {
+      "year": 2022,
+      "rr": 3.373,
+      "lo": 2.149,
+      "hi": 5.295
+    },
+    {
+      "year": 2023,
+      "rr": 3.242,
+      "lo": 1.901,
+      "hi": 5.528
+    },
+    {
+      "year": 2024,
+      "rr": 0.3441,
+      "lo": 0.1777,
+      "hi": 0.6663
+    }
+  ]
+}
