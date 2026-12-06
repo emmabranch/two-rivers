@@ -105,6 +105,10 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
 .legend i.fish{border-radius:50%;width:9px;height:9px;background:var(--fr2);border:1.5px solid var(--ink)}
 .legend i.place{border-radius:50%;width:9px;height:9px;background:#FBF8F1;border:1.5px solid var(--ink)}
 .legend i.rv{width:16px;height:4px;border:none;background:#2340FF}
+.legend i.hl{width:16px;height:4px;border:none;background:var(--ink)}
+#far-bars text{font:400 10px "Space Mono",monospace;fill:#5A544A}
+#far-bars text.v{fill:var(--ink);font-weight:700}
+#basin-map text.trip{font:700 17px "Space Mono",monospace;fill:var(--ink)}
 @media (max-width:640px){#basin-wrap{left:8px;right:8px;top:8px;bottom:auto;height:52%} .basincard .ph,.basincard .credit.mapcredit{display:none} .basincard h2{font-size:1.25rem} .basincard{width:calc(100% - 44px)!important;padding:12px 14px} .yrs button{padding:3px 4px;font-size:.66rem}}
 </style></head>
 <body data-river="fraser">
@@ -224,6 +228,14 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
    <div class="readout" id="run-readout" aria-live="polite"></div>
    <div class="legend" aria-hidden="true"><i class="fish"></i>10,000 spawners <i class="place"></i>spawning place <i class="rv"></i>river route</div>
    <p class="credit mapcredit">Spawners: Carturan &amp; Peacock (2026), cleaned spawner survey data v4, Pacific Salmon Foundation, CC BY 4.0, from Fisheries and Oceans Canada NuSEDS, Open Government Licence - Canada. Rivers: BC Freshwater Atlas, Open Government Licence - British Columbia.</p></div>
+  </section>
+  <section class="step basinstep" data-frame="3" data-basin="far" data-chap="4">
+   <div class="card basincard"><div class="eyebrow">Chapter 4 · River</div><h2>How far</h2>
+   <p id="far-lede"></p>
+   <svg id="far-bars" viewBox="0 0 320 150" width="100%" height="150" role="img" aria-labelledby="far-bars-desc"><desc id="far-bars-desc"></desc></svg>
+   <p id="far-total" class="ph"></p>
+   <div class="legend" aria-hidden="true"><i class="hl"></i>shortest, middle, and longest trips that year</div>
+   <p class="credit">Distances along the BC Freshwater Atlas main river lines, from the Fraser mouth to the point NuSEDS gives for each spawning stream (one point per stream), rounded to the nearest km. Earth to Sun: about 149.6 million km. Spawners: Carturan &amp; Peacock (2026), CC BY 4.0, from Fisheries and Oceans Canada NuSEDS.</p></div>
   </section>
  </div>
 </div>
@@ -415,9 +427,9 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
   const on=!!mode&&!!BX; basin.classList.toggle("on",on);
   if(!on){ sxStop(); rvStop(); return; }
   haze(0);
-  const isRiver=mode==="run";
+  const isRiver=mode==="run"||mode==="far";
   sxLayer.style.display=isRiver?"none":""; rvLayer.style.display=isRiver?"":"none";
-  if(isRiver){ sxStop(); rvShow(); return; }
+  if(isRiver){ sxStop(); rvShow(); rvFar(mode==="far"); return; }
   rvStop();
   if(!SMOKEX[sxYear]) sxLoad(sxYear); else sxSet(sxDay);
  }
@@ -486,6 +498,54 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
   rvRaf=requestAnimationFrame(tick);
  }
  function rvStop(){ if(rvRaf){ cancelAnimationFrame(rvRaf); rvRaf=null; rvShown=null; } }
+ // ---- River card 2: how far. Dots jump home; three trips drawn in ink; trip-length chart ----
+ let rvHiG=null;
+ function rvFar(on){
+  if(!rvHiG){ rvHiG=bel("g",{}); }
+  rvHiG.textContent=""; if(!on||!RV) return;
+  rvLayer.appendChild(rvHiG);
+  // finish the swim at once so every dot is home
+  if(rvRaf){ cancelAnimationFrame(rvRaf); rvRaf=null;
+   const ro=document.getElementById("run-readout"), br=ro.querySelector("br");
+   if(br){ while(br.nextSibling) ro.removeChild(br.nextSibling); ro.appendChild(document.createTextNode("All "+fmtN.format(rvFish.length)+" dots have arrived.")); } }
+  rvFish.forEach(f=>{ const [x,y]=rvAt(f.r,f.r.len); f.c.setAttribute("cx",(x+f.dx).toFixed(1)); f.c.setAttribute("cy",(y+f.dy).toFixed(1)); });
+  document.getElementById("run-play").setAttribute("aria-pressed","false");
+  const k=RV.years.indexOf(rvYear), sum=RV.summaries[k];
+  const live=RV.sites.map((s,i)=>[s,i]).filter(([s])=>s.n[k]>0);
+  const short=live.reduce((a,b)=>b[0].km<a[0].km?b:a), long=live.reduce((a,b)=>b[0].km>a[0].km?b:a);
+  const mid=live.find(([s])=>s.name==="Chilko River")||live.reduce((a,b)=>Math.abs(b[0].km-sum.median_km)<Math.abs(a[0].km-sum.median_km)?b:a);
+  const fmtKm=v=>fmtN.format(v)+" km";
+  [short,mid,long].forEach(([s,i],j)=>{ const r=rvRoutes[i]; let d="M"+r.X[0]+" "+r.Y[0]; for(let q=1;q<r.X.length;q++) d+="L"+r.X[q].toFixed(1)+" "+r.Y[q].toFixed(1);
+   bel("path",{d,fill:"none",stroke:"#111111","stroke-width":3.2,"stroke-linecap":"round","stroke-linejoin":"round"},rvHiG);
+   const ex=r.X[r.X.length-1], ey=r.Y[r.Y.length-1];
+   bel("circle",{cx:ex,cy:ey,r:6,fill:"#FF2E97",stroke:"#111111","stroke-width":2},rvHiG);
+   // labels: shortest (near the coast) and longest (far northwest) go to the right
+   // of their end point, the middle one to the left, all just above the point
+   const right=j!==1; const t=bel("text",{x:right?ex+10:ex-10,y:ey-8,"text-anchor":right?"start":"end",class:"trip"},rvHiG); t.textContent=fmtKm(s.km); });
+  // lede and totals
+  document.getElementById("far-lede").textContent="In "+rvYear+", the shortest trip was "+fmtKm(short[0].km)+", to "+short[0].name+". The longest was "+fmtKm(long[0].km)+", to "+long[0].name+(long[0].elev?", "+fmtN.format(long[0].elev)+" m above the sea":"")+". The median spawner swam "+fmtKm(sum.median_km)+(mid[0].name==="Chilko River"?", about as far as the Chilko River ("+fmtKm(mid[0].km)+").":".");
+  const bkm=sum.fish_km/1e9, au=sum.fish_km/149.6e6;
+  document.getElementById("far-total").textContent="Add every spawner's trip together and the "+rvYear+" run swam about "+bkm.toFixed(1)+" billion km, roughly "+Math.round(au)+" times the distance from the Earth to the Sun.";
+  farBars(k,sum);
+ }
+ // spawners by trip length, 100 km bins; the median is a dashed line
+ function farBars(k,sum){
+  const svg=document.getElementById("far-bars"); svg.textContent="";
+  const add=(n,a)=>{ const e=document.createElementNS(NS,n); for(const q in a) e.setAttribute(q,a[q]); svg.appendChild(e); return e; };
+  add("desc",{id:"far-bars-desc"});
+  const BIN=100, NB=13, bins=new Array(NB).fill(0);
+  RV.sites.forEach(s=>{ if(s.n[k]>0) bins[Math.min(NB-1,Math.floor(s.km/BIN))]+=s.n[k]; });
+  const max=Math.max(...bins), X=v=>6+v*(308/(NB*BIN)), H=v=>v/max*96, base=118;
+  add("line",{x1:6,x2:314,y1:base,y2:base,stroke:"#111111","stroke-width":1.5});
+  bins.forEach((v,b)=>{ if(v>0) add("rect",{x:X(b*BIN)+1,y:base-H(v),width:308/NB-2,height:H(v),fill:"#C9C2B5",stroke:"#111111","stroke-width":1.2}); });
+  [0,500,1000].forEach(v=>{ const t=add("text",{x:X(v),y:134,"text-anchor":v===0?"start":"middle"}); t.textContent=v===0?"0 km":fmtN.format(v); });
+  const mx=X(sum.median_km);
+  add("line",{x1:mx,x2:mx,y1:14,y2:base,stroke:"#111111","stroke-width":1.5,"stroke-dasharray":"4 3"});
+  const t=add("text",{x:mx+4,y:22,class:"v"}); t.textContent="median "+fmtN.format(sum.median_km)+" km";
+  const yl=add("text",{x:314,y:148,"text-anchor":"end"}); yl.textContent="spawners by trip length, per 100 km";
+  const top=bins.indexOf(max);
+  document.getElementById("far-bars-desc").textContent="Bar chart of "+rvYear+" spawners by river distance from the sea, in 100 km bands. The most spawners, "+fmtN.format(Math.round(max))+", were in the "+fmtN.format(top*BIN)+" to "+fmtN.format(top*BIN+BIN)+" km band. Median trip "+fmtN.format(sum.median_km)+" km.";
+ }
  // Open on 9 Aug 2018: heavy smoke over the Interior while the coast is still clear
  const SX_OPEN="2018-08-09";
  if(BX){ sxBuild(); sxDay=Math.round((Date.parse(SX_OPEN)-Date.parse(SX_DEFAULT+"-05-01"))/864e5); }
