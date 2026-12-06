@@ -1,6 +1,5 @@
 # 02b_smoke_stations.R
-# Air chapter: daily PM2.5 at stations down the Fraser in 2018, plus
-# Port Moody for 2017 to 2019 (for the synthetic pregnancy exposure lab).
+# Air chapter: daily PM2.5 at stations down the Fraser in 2018.
 #
 # Source: BC Ministry of Environment and Parks, Air Quality and Climate Monitoring:
 # Verified Hourly Air Quality and Meteorological Data.
@@ -13,7 +12,6 @@
 # downloaded the 2018 file first.
 # Outputs:
 #   data/processed/smoke_2018_stations.json
-#   data/processed/pm25_port_moody_2017_2019.json
 
 library(readr)
 library(dplyr)
@@ -35,7 +33,6 @@ river_stations <- c(
   "Port Moody Rocky Point Park",
   "Vancouver International Airport #2"
 )
-lab_station <- "Port Moody Rocky Point Park"
 
 # ---- Helpers ----
 get_year <- function(year) {
@@ -122,40 +119,3 @@ write_json(
   auto_unbox = TRUE, na = "null", digits = NA
 )
 message("Saved: data/processed/smoke_2018_stations.json")
-
-# ---- 4. Port Moody, 2017 to 2019, for the pregnancy lab ----
-lab_id <- stations_meta$ems_id[stations_meta$name == lab_station]
-lab_hourly <- bind_rows(
-  get_year(2017) |> filter(EMS_ID == lab_id),
-  pm18 |> filter(EMS_ID == lab_id),
-  get_year(2019) |> filter(EMS_ID == lab_id)
-) |>
-  select(EMS_ID, STATION_NAME, DATE, RAW_VALUE)
-
-lab_daily <- lab_hourly |> daily_means() |> arrange(date)
-
-message("\n--- Port Moody checks ---")
-print(lab_daily |>
-        group_by(year = format(date, "%Y")) |>
-        summarise(days_valid = sum(!is.na(pm25)), max_daily = max(pm25, na.rm = TRUE)),
-      width = Inf)
-
-lab_dates <- seq(as.Date("2017-01-01"), as.Date("2019-12-31"), by = "day")
-write_json(
-  list(
-    meta = list(
-      station = lab_station,
-      ems_id = lab_id,
-      unit = "ug/m3",
-      method = "Daily mean of verified hourly PM2.5, kept when at least 18 of 24 hours have a value.",
-      source = "BC Ministry of Environment and Parks, Verified Hourly Air Quality and Meteorological Data",
-      licence = "Open Government Licence - British Columbia",
-      note = "Real air quality data. Any pregnancies shown with it in the story are made up."
-    ),
-    dates = format(lab_dates, "%Y-%m-%d"),
-    pm25 = lab_daily$pm25[match(lab_dates, lab_daily$date)]
-  ),
-  here("data", "processed", "pm25_port_moody_2017_2019.json"),
-  auto_unbox = TRUE, na = "null", digits = NA
-)
-message("Saved: data/processed/pm25_port_moody_2017_2019.json")
