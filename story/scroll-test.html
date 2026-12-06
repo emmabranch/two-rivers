@@ -52,7 +52,7 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
 .step.replay{min-height:360svh;align-items:flex-start}
 .step.replay .card{position:sticky;top:max(16px,calc(50svh - 270px))}
 .step.replay.smokestep{min-height:800svh}
-.step.replay .smokecard{top:max(16px,calc(50svh - 200px))}
+.step.replay .smokecard{top:max(16px,calc(50svh - 290px))}
 .step.phone-only{display:none}
 @media (max-width:640px){.step.phone-only{display:flex}}
 .step .card{transition:opacity .25s ease}
@@ -169,23 +169,27 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
   </section>
   <section class="step" data-frame="3" data-haze="0">
    <div class="card"><div class="eyebrow">Chapter 3 · Air</div><h2>The dyke at home</h2>
-   <p>Placeholder text: a clear summer day on the dykes near Port Coquitlam, with Golden Ears across the river.</p></div>
+   <p>The dyke trails near Port Coquitlam follow the Pitt and Coquitlam rivers to where they meet the Fraser. On a clear summer day, Golden Ears stands across the water.</p>
+   <p>This is kʷikʷəƛ̓əm (Kwikwetlem) and q̓ic̓əy̓ (Katzie) First Nations territory.</p>
+   <p><a href="https://www.kwikwetlem.com/our-territory.htm">Read about kʷikʷəƛ̓əm territory on the Kwikwetlem First Nation's website</a><br><a href="https://katzie.ca/?p=95">Read about Katzie territory on the Katzie First Nation's website</a></p></div>
   </section>
   <section class="step phone-only" data-frame="3" data-haze="0">
    <div class="card"><div class="eyebrow">Chapter 3 · Air</div><h2>Summer 2018</h2>
-   <p>Placeholder text: wildfire smoke moves down the river. Keep scrolling to watch July to September, one day at a time.</p></div>
+   <p>In 2018, wildfires burned about 1.35 million hectares of BC, which was a record at the time. For weeks, smoke drifted down the Fraser. Keep scrolling to replay 1 July to 30 September one day at a time. The dots are air quality stations, coloured by daily PM2.5, and the brown shapes are smoke outlines traced from satellite images.</p>
+   <p>The worst day was 17 August in Williams Lake, with a daily mean of 528 µg/m³. In Port Moody it was 22 August, at 96 µg/m³. BC's 24-hour air quality objective for PM2.5 is 25 µg/m³.</p></div>
   </section>
   <section class="step replay smokestep" data-frame="3" data-replay="smoke">
    <div class="card replaycard smokecard"><div class="eyebrow">Chapter 3 · Air</div><h2>Summer 2018</h2>
-   <p class="ph">Placeholder text: wildfire smoke moves down the river. Keep scrolling to watch July to September, one day at a time.</p>
+   <p class="ph">In 2018, wildfires burned about 1.35 million hectares of BC, which was a record at the time. For weeks, smoke drifted down the Fraser. Keep scrolling to replay 1 July to 30 September one day at a time. The dots are air quality stations, coloured by daily PM2.5, and the brown shapes are smoke outlines traced from satellite images.</p>
+   <p class="ph">The worst day was 17 August in Williams Lake, with a daily mean of 528 µg/m³. In Port Moody it was 22 August, at 96 µg/m³. BC's 24-hour air quality objective for PM2.5 is 25 µg/m³.</p>
    <div class="readout" id="smoke-readout" aria-hidden="true"></div>
    <svg id="smoke-map" role="img" aria-labelledby="smoke-map-desc" width="100%"><desc id="smoke-map-desc"></desc></svg>
    <div class="legend" aria-hidden="true"><span>Daily PM2.5 (µg/m³):</span><i style="background:#fff"></i>under 25<i style="background:#FF5CB8"></i>25+<i style="background:#FF2E97"></i>50+<i style="background:#C4006A"></i>100+<i style="background:#111"></i>250+<i class="pl"></i>heavy smoke from satellite</div>
-   <p class="credit">PM2.5: BC Ministry of Environment and Parks, verified hourly data, Open Government Licence - British Columbia. Smoke: NOAA Hazard Mapping System, public domain. River lines simplified.</p></div>
+   <p class="credit">PM2.5: BC Ministry of Environment and Parks, verified hourly data, Open Government Licence - British Columbia. Smoke: NOAA Hazard Mapping System, public domain. Area burned: <a href="https://www2.gov.bc.ca/gov/content/safety/wildfire-status/about-bcws/wildfire-history/wildfire-season-summary">BC Wildfire Service</a>. Objective: <a href="https://www2.gov.bc.ca/gov/content/environment/air-land-water/air/air-quality-management/regulatory-framework/objectives-standards/pm2-5">BC air quality objectives</a>. River lines simplified.</p></div>
   </section>
   <section class="step basinstep" data-frame="3" data-basin="map">
    <div class="card basincard"><div class="eyebrow">Chapter 3 · Air</div><h2>Who was under the smoke?</h2>
-   <p class="ph">Placeholder text: 2018 was not the only smoke summer. Pick a year, then play the season or drag through it. Each dot is a 10 km square where people live, sized by how many.</p>
+   <p class="ph">2018 was not the only smoke summer. Pick a year, then press Play or drag through the season. Each dot is a 10 km square where people live, sized by how many. A dot becomes a ring on days when NOAA analysts traced heavy smoke over it.</p>
    <div class="yrs" role="group" aria-label="Year" id="smokex-years"></div>
    <div class="dayrow"><button type="button" id="smokex-play" aria-pressed="false">Play</button><input type="range" id="smokex-day" min="0" max="183" value="0" aria-label="Day of the season, 1 May to 31 October"></div>
    <div class="readout" id="smokex-readout" aria-live="polite"></div>
@@ -199,9 +203,9 @@ body[data-river="eden"] .step:not(:first-child) .card{visibility:hidden}
    <svg id="smokex-bars" viewBox="0 0 320 150" width="100%" height="150" role="img" aria-labelledby="smokex-bars-desc"><desc id="smokex-bars-desc"></desc></svg>
    <p><b>Most heavy-smoke days, all 11 seasons</b> (towns of 5,000 people or more):</p>
    <ol class="towns" id="smokex-towns"></ol>
-   <p class="health"><b>For people:</b> Placeholder text, to be written with sources in the Air words step.</p>
-   <p class="climate"><b>For the climate:</b> Placeholder text, to be written with sources in the Air words step.</p>
-   <p class="credit">Smoke: NOAA Hazard Mapping System, public domain. People: Statistics Canada, 2021 Census, Statistics Canada Open Licence. Area: BC Freshwater Atlas and BC regional district boundaries, Open Government Licence - British Columbia. Counts use 2021 population for every year. Days with no NOAA analysis (2 in 2015) are left out.</p></div>
+   <p class="health"><b>For people:</b> fine particles (PM2.5) are the main health concern in wildfire smoke. Health Canada says that during heavy smoke everyone is at risk, and some people are more likely to be affected, including older adults, young children, and people with heart or lung conditions.</p>
+   <p class="climate"><b>For the climate:</b> federal scientists found that human-caused climate change made the area burned in BC's 2017 season 7 to 11 times larger than it would otherwise have been. In 2023, about 2.84 million hectares burned, more than double the 2018 record.</p>
+   <p class="credit">Smoke: NOAA Hazard Mapping System, public domain. People: Statistics Canada, 2021 Census, Statistics Canada Open Licence. Area: BC Freshwater Atlas and BC regional district boundaries, Open Government Licence - British Columbia. Counts use 2021 population for every year. Days with no NOAA analysis (2 in 2015) are left out. Sources: <a href="https://www.canada.ca/en/health-canada/services/publications/healthy-living/wildfire-smoke-health.html">Health Canada, Wildfire smoke and your health</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9285568/">Kirchmeier-Young et al. 2019, Earth's Future</a>; <a href="https://www2.gov.bc.ca/gov/content/safety/wildfire-status/about-bcws/wildfire-history/wildfire-season-summary">BC Wildfire Service season summary</a>.</p></div>
   </section>
  </div>
 </div>
