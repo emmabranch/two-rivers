@@ -13,6 +13,7 @@ to this repository first.
 | `build_scroll.py` | Joins all scenes (source, canyon, flood, dyke) into one tall SVG and fills the template |
 | `scroll_template.html` | Page layout, cards, mini river, F/E switch, flood and smoke replays |
 | `motif_raindrop.py` | The split raindrop motif mockups |
+| `exposure_prep.py` | Turns the R smoke exposure outputs into `story/js/smokex_*.js` for the "Who was under the smoke?" map (paths already point to this repository; run from the repository root) |
 
 Order to rebuild: `art_sumas.py` and `hero_frames.py` are imported by `build_scroll.py`;
 run `smoke_prep.py` first, then `build_scroll.py`.
